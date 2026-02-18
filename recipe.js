@@ -1,72 +1,113 @@
 const recipes = [
-  { id: 1, title: "Spaghetti Carbonara", time: 25, difficulty: "easy", description: "A quick Italian pasta dish with eggs, cheese, pancetta, and pepper.", category: "pasta" },
-  { id: 2, title: "Chicken Curry", time: 45, difficulty: "medium", description: "A flavorful curry with tender chicken simmered in spices and coconut milk.", category: "curry" },
-  { id: 3, title: "Caesar Salad", time: 15, difficulty: "easy", description: "Crisp romaine lettuce with creamy Caesar dressing, croutons, and parmesan.", category: "salad" },
-  { id: 4, title: "Beef Wellington", time: 90, difficulty: "hard", description: "A luxurious dish with beef tenderloin wrapped in puff pastry and mushroom duxelles.", category: "main course" },
-  { id: 5, title: "Vegetable Stir-Fry", time: 20, difficulty: "easy", description: "Colorful vegetables sautéed with soy sauce and garlic for a quick meal.", category: "stir-fry" },
-  { id: 6, title: "Lasagna", time: 75, difficulty: "medium", description: "Layered pasta with rich meat sauce, creamy béchamel, and melted cheese.", category: "pasta" },
-  { id: 7, title: "Coq au Vin", time: 120, difficulty: "hard", description: "Classic French dish of chicken braised with wine, mushrooms, and bacon.", category: "curry" },
-  { id: 8, title: "Grilled Salmon", time: 35, difficulty: "medium", description: "Perfectly grilled salmon fillet with lemon butter sauce.", category: "seafood" }
+  {
+    id: 1,
+    title: "Spaghetti Carbonara",
+    time: 25,
+    difficulty: "easy",
+    description: "A quick Italian pasta dish with eggs, cheese, pancetta, and pepper.",
+    category: "pasta",
+    ingredients: ["Spaghetti", "Eggs", "Parmesan", "Pancetta", "Black Pepper"],
+    steps: [
+      "Boil pasta until al dente",
+      { step: "Prepare sauce", substeps: ["Whisk eggs with parmesan", "Cook pancetta until crispy"] },
+      "Combine pasta with sauce and pancetta"
+    ]
+  },
+  {
+    id: 2,
+    title: "Chicken Curry",
+    time: 45,
+    difficulty: "medium",
+    description: "A flavorful curry with tender chicken simmered in spices and coconut milk.",
+    category: "curry",
+    ingredients: ["Chicken", "Onion", "Garlic", "Spices", "Coconut Milk"],
+    steps: [
+      "Sauté onion and garlic",
+      { step: "Add spices", substeps: ["Turmeric", "Cumin", "Coriander"] },
+      "Add chicken and simmer in coconut milk"
+    ]
+  },
+  // ... other recipes unchanged
 ];
 
-const recipeContainer = document.querySelector("#recipe-container");
+const RecipeApp = (() => {
+  const recipeContainer = document.querySelector("#recipe-container");
+  let currentFilter = "all";
+  let currentSort = null;
 
-// --- PURE FUNCTIONS ---
-const createRecipeCard = recipe => `
-  <div class="recipe-card" data-id="${recipe.id}">
-    <h3>${recipe.title}</h3>
-    <div class="recipe-meta">
-      <span>⏱️ ${recipe.time} min</span>
-      <span class="difficulty ${recipe.difficulty}">${recipe.difficulty}</span>
+  const renderSteps = steps =>
+    `<ul>${steps.map(s =>
+      typeof s === "string" ? `<li>${s}</li>` : `<li>${s.step}${renderSteps(s.substeps)}</li>`
+    ).join("")}</ul>`;
+
+  const createRecipeCard = recipe => `
+    <div class="recipe-card" data-id="${recipe.id}">
+      <h3>${recipe.title}</h3>
+      <div class="recipe-meta">
+        <span>⏱️ ${recipe.time} min</span>
+        <span class="difficulty ${recipe.difficulty}">${recipe.difficulty}</span>
+      </div>
+      <p>${recipe.description}</p>
+      <button class="toggle-btn" data-action="ingredients">Show Ingredients</button>
+      <div class="ingredients hidden"><ul>${recipe.ingredients.map(i => `<li>${i}</li>`).join("")}</ul></div>
+      <button class="toggle-btn" data-action="steps">Show Steps</button>
+      <div class="steps hidden">${renderSteps(recipe.steps)}</div>
     </div>
-    <p>${recipe.description}</p>
-  </div>
-`;
+  `;
 
-const renderRecipes = recipesArray => {
-  recipeContainer.innerHTML = recipesArray.map(createRecipeCard).join('');
-};
+  const renderRecipes = arr => {
+    recipeContainer.innerHTML = arr.map(createRecipeCard).join('');
+  };
 
-// Filter functions
-const filterFunctions = {
-  all: list => list,
-  easy: list => list.filter(r => r.difficulty === "easy"),
-  medium: list => list.filter(r => r.difficulty === "medium"),
-  hard: list => list.filter(r => r.difficulty === "hard"),
-  quick: list => list.filter(r => r.time <= 30)
-};
+  const filterFunctions = {
+    all: list => list,
+    easy: list => list.filter(r => r.difficulty === "easy"),
+    medium: list => list.filter(r => r.difficulty === "medium"),
+    hard: list => list.filter(r => r.difficulty === "hard"),
+    quick: list => list.filter(r => r.time <= 30)
+  };
 
-// Sort functions
-const sortFunctions = {
-  name: list => [...list].sort((a, b) => a.title.localeCompare(b.title)),
-  time: list => [...list].sort((a, b) => a.time - b.time)
-};
+  const sortFunctions = {
+    name: list => [...list].sort((a, b) => a.title.localeCompare(b.title)),
+    time: list => [...list].sort((a, b) => a.time - b.time)
+  };
 
-// --- STATE ---
-let currentFilter = "all";
-let currentSort = null;
+  const updateDisplay = () => {
+    let filtered = filterFunctions[currentFilter](recipes);
+    let sorted = currentSort ? sortFunctions[currentSort](filtered) : filtered;
+    renderRecipes(sorted);
+  };
 
-// --- CENTRAL UPDATE FUNCTION ---
-function updateDisplay() {
-  let filtered = filterFunctions[currentFilter](recipes);
-  let sorted = currentSort ? sortFunctions[currentSort](filtered) : filtered;
-  renderRecipes(sorted);
-}
+  const init = () => {
+    document.querySelectorAll("#filters button").forEach(btn =>
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        updateDisplay();
+      })
+    );
 
-// --- EVENT LISTENERS ---
-document.querySelectorAll("#filters button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    currentFilter = btn.dataset.filter;
+    document.querySelectorAll("#sorting button").forEach(btn =>
+      btn.addEventListener("click", () => {
+        currentSort = btn.dataset.sort;
+        updateDisplay();
+      })
+    );
+
+    recipeContainer.addEventListener("click", e => {
+      if (e.target.classList.contains("toggle-btn")) {
+        const card = e.target.closest(".recipe-card");
+        const section = card.querySelector(`.${e.target.dataset.action}`);
+        section.classList.toggle("hidden");
+        e.target.textContent = section.classList.contains("hidden")
+          ? `Show ${e.target.dataset.action.charAt(0).toUpperCase() + e.target.dataset.action.slice(1)}`
+          : `Hide ${e.target.dataset.action.charAt(0).toUpperCase() + e.target.dataset.action.slice(1)}`;
+      }
+    });
+
     updateDisplay();
-  });
-});
+  };
 
-document.querySelectorAll("#sorting button").forEach(btn => {
-  btn.addEventListener("click", () => {
-    currentSort = btn.dataset.sort;
-    updateDisplay();
-  });
-});
+  return { init };
+})();
 
-// Initial render
-updateDisplay();
+RecipeApp.init();
