@@ -32,8 +32,13 @@ const recipes = [
 
 const RecipeApp = (() => {
   const recipeContainer = document.querySelector("#recipe-container");
+  const counterDisplay = document.querySelector("#recipe-counter");
+  const searchInput = document.querySelector("#search-bar");
+
   let currentFilter = "all";
   let currentSort = null;
+  let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+  let searchTerm = "";
 
   const renderSteps = steps =>
     `<ul>${steps.map(s =>
@@ -52,11 +57,13 @@ const RecipeApp = (() => {
       <div class="ingredients hidden"><ul>${recipe.ingredients.map(i => `<li>${i}</li>`).join("")}</ul></div>
       <button class="toggle-btn" data-action="steps">Show Steps</button>
       <div class="steps hidden">${renderSteps(recipe.steps)}</div>
+      <button class="fav-btn ${favorites.includes(recipe.id) ? "favorited" : ""}" data-action="favorite">❤️</button>
     </div>
   `;
 
   const renderRecipes = arr => {
     recipeContainer.innerHTML = arr.map(createRecipeCard).join('');
+    counterDisplay.textContent = `Showing ${arr.length} of ${recipes.length} recipes`;
   };
 
   const filterFunctions = {
@@ -64,7 +71,8 @@ const RecipeApp = (() => {
     easy: list => list.filter(r => r.difficulty === "easy"),
     medium: list => list.filter(r => r.difficulty === "medium"),
     hard: list => list.filter(r => r.difficulty === "hard"),
-    quick: list => list.filter(r => r.time <= 30)
+    quick: list => list.filter(r => r.time <= 30),
+    favorites: list => list.filter(r => favorites.includes(r.id))
   };
 
   const sortFunctions = {
@@ -72,10 +80,25 @@ const RecipeApp = (() => {
     time: list => [...list].sort((a, b) => a.time - b.time)
   };
 
+  const searchFilter = list =>
+    list.filter(r =>
+      r.title.toLowerCase().includes(searchTerm) ||
+      r.ingredients.some(i => i.toLowerCase().includes(searchTerm))
+    );
+
   const updateDisplay = () => {
     let filtered = filterFunctions[currentFilter](recipes);
-    let sorted = currentSort ? sortFunctions[currentSort](filtered) : filtered;
+    let searched = searchTerm ? searchFilter(filtered) : filtered;
+    let sorted = currentSort ? sortFunctions[currentSort](searched) : searched;
     renderRecipes(sorted);
+  };
+
+  const debounce = (fn, delay) => {
+    let timeout;
+    return (...args) => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => fn(...args), delay);
+    };
   };
 
   const init = () => {
@@ -102,7 +125,18 @@ const RecipeApp = (() => {
           ? `Show ${e.target.dataset.action.charAt(0).toUpperCase() + e.target.dataset.action.slice(1)}`
           : `Hide ${e.target.dataset.action.charAt(0).toUpperCase() + e.target.dataset.action.slice(1)}`;
       }
+      if (e.target.classList.contains("fav-btn")) {
+        const id = parseInt(e.target.closest(".recipe-card").dataset.id);
+        favorites = favorites.includes(id) ? favorites.filter(f => f !== id) : [...favorites, id];
+        localStorage.setItem("favorites", JSON.stringify(favorites));
+        updateDisplay();
+      }
     });
+
+    searchInput.addEventListener("input", debounce(e => {
+      searchTerm = e.target.value.toLowerCase();
+      updateDisplay();
+    }, 300));
 
     updateDisplay();
   };
