@@ -17,6 +17,20 @@
       <!-- Recipe cards will be rendered here by JavaScript -->
     </div>
   </main>
+  <div id="filters">
+  <button data-filter="all">All Recipes</button>
+  <button data-filter="easy">Easy Recipes</button>
+  <button data-filter="medium">Medium Recipes</button>
+  <button data-filter="hard">Hard Recipes</button>
+  <button data-filter="quick">Quick Recipes</button>
+</div>
+
+<div id="sorting">
+  <button data-sort="name">Name (A–Z)</button>
+  <button data-sort="time">Time (Fastest First)</button>
+</div>
+
+<ul id="recipe-list"></ul>
 
   <script src="recipe.js"></script>
 </body>
